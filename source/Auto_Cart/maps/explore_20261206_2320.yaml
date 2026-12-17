@@ -1,0 +1,7 @@
+image: explore_20261206_2320.pgm
+mode: trinary
+resolution: 0.050
+origin: [-21.563, -6.103, 0]
+negate: 0
+occupied_thresh: 0.65
+free_thresh: 0.196

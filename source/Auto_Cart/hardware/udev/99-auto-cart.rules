@@ -1,0 +1,15 @@
+# Fixed device names for the cart's USB devices (found 2026-12-05).
+# Install (needs sudo; do it with the motor power unplugged):
+#   sudo cp hardware/udev/99-auto-cart.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload-rules && sudo udevadm trigger
+# Then: /dev/lidar_front_left ... /dev/cart_arduino, /dev/cart_imu
+# Lidars: RPLIDAR A2M12 on CP2102 adapters; the adapter serial says which corner it is
+# (front = camera end, left/right as seen from the camera looking forward).
+SUBSYSTEM=="tty", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", ATTRS{serial}=="34da2b8da17b45499ff94d7c589ee2b4", SYMLINK+="lidar_front_left", MODE="0666"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", ATTRS{serial}=="7e5ac2d9f9bb3d46ade982a9796c75cd", SYMLINK+="lidar_front_right", MODE="0666"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", ATTRS{serial}=="90f8ae5b820a494a92ed5bcd40031f11", SYMLINK+="lidar_rear_left", MODE="0666"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", ATTRS{serial}=="1dd6129d343ea643bba6242b54cae5ed", SYMLINK+="lidar_rear_right", MODE="0666"
+# Arduino Uno running firmware/cart_drive
+SUBSYSTEM=="tty", ATTRS{idVendor}=="2341", ATTRS{idProduct}=="0043", ATTRS{serial}=="24230303637351F04132", SYMLINK+="cart_arduino", MODE="0666"
+# SYD Dynamics TM151 IMU (STM32 virtual COM port)
+SUBSYSTEM=="tty", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="5740", ATTRS{serial}=="335136633335", SYMLINK+="cart_imu", MODE="0666"

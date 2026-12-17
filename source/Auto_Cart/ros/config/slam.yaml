@@ -1,0 +1,30 @@
+# SLAM Toolbox settings for building a map of the factory with the cart.
+# Used by: ros2 launch slam_toolbox online_async_launch.py slam_params_file:=<this file> use_sim_time:=true
+slam_toolbox:
+  ros__parameters:
+    mode: mapping
+    use_sim_time: true
+
+    # frames and topics (see cart_description/urdf/cart.urdf and ros/scan_filter.py)
+    map_frame: map
+    odom_frame: odom
+    base_frame: base_link
+    scan_topic: /scan
+
+    resolution: 0.05              # m per map cell
+    min_laser_range: 0.42         # m, the merged scan starts at the cart outline (ros/scan_filter.py)
+    max_laser_range: 12.0         # m, A2M12
+    minimum_travel_distance: 0.2  # m driven before a new scan is added
+    minimum_travel_heading: 0.2   # rad turned before a new scan is added
+    map_update_interval: 2.0      # s
+    transform_timeout: 0.5        # s, the sim runs slower than real time
+    tf_buffer_duration: 30.0
+    throttle_scans: 1
+    # loop closing re-optimizes the whole map when the cart comes back to a known place; it is slow on this
+    # machine and stalled mapping in the sim. The sim odometry is perfect, so it is not needed there yet.
+    # Turn it back on for the real cart, whose wheel odometry drifts.
+    do_loop_closing: false
+    # Sim only: Isaac's odometry is exact, so build the map from it directly instead of correcting it by scan
+    # matching. The map then lines up with the scene exactly (map origin = where the cart starts). On the real cart
+    # set this to true: its odometry drifts and scan matching is what corrects it.
+    use_scan_matching: false

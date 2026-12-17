@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- FastDDS: UDP only, no shared memory. The Jetson's SHM transport is half broken (every node prints
+     "Failed init_port fastrtps_portXXXX: open_and_lock_file failed"), and half-working SHM silently loses
+     messages between some process pairs: lost Nav2 service answers, a costmap_points -> collision monitor
+     link that never reconnected (2026-12-07). Use it for every node of the stack:
+       export FASTRTPS_DEFAULT_PROFILES_FILE=~/Auto_Cart/ros/config/fastdds_udp_only.xml -->
+<profiles xmlns="http://www.eprosima.com/XMLSchemas/fastRTPS_Profiles">
+  <transport_descriptors>
+    <transport_descriptor>
+      <transport_id>udp_only</transport_id>
+      <type>UDPv4</type>
+    </transport_descriptor>
+  </transport_descriptors>
+  <participant profile_name="udp_only_participant" is_default_profile="true">
+    <rtps>
+      <userTransports>
+        <transport_id>udp_only</transport_id>
+      </userTransports>
+      <useBuiltinTransports>false</useBuiltinTransports>
+    </rtps>
+  </participant>
+</profiles>

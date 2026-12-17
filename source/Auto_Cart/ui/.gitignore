@@ -1,0 +1,15 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.idea/
+.vscode/
+*.log
+# rosbags and large data stay out of git
+*.db3
+*.mcap
+*.bag
+*.tar.gz
+*.zip
+cart_health.local.json

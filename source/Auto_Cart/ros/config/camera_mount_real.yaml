@@ -1,0 +1,11 @@
+# Where the real D455 sits on the cart: camera_link in base_link (m, rad). Used only on the real cart
+# (CART_REAL=1, ros/launch/sensors.launch.py); the sim keeps the URDF's camera_joint.
+# Measured from the floor by tools/calibrate_camera.py (it rewrites this file with --write).
+# Start values = the URDF (pitch 15 deg down); on 2026-12-06 the floor came out 4-8 deg too low with these.
+# Last measured 2026-12-06 15:36 (63% floor fit).
+x: 0.7741
+y: 0.0
+z: 0.7488
+roll: -0.0085
+pitch: 0.1717
+yaw: 0.0

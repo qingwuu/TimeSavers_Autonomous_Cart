@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cart Navigation</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body data-mode="{{ 'live' if read_only else 'sim' }}">
+  <header class="topbar">
+    <div class="brand">Cart Navigation</div>
+    <div class="conn" id="conn"><span class="dot"></span><span id="connText">Connecting…</span></div>
+    <div class="chip" id="stateChip">{{ 'Live · read-only' if read_only else '—' }}</div>
+    {% if read_only %}
+    <button class="stop" id="exploreStopTop" title="Stop exploration: cancels Nav2, zero speed, motors disabled. Use the physical E-stop in an emergency.">STOP</button>
+    {% else %}
+    <button class="stop" id="stopBtn" title="Software stop. Use the physical E-stop in an emergency.">STOP</button>
+    {% endif %}
+  </header>
+
+  <main class="layout">
+    <section class="map-wrap">
+      <canvas id="map" aria-label="{{ 'Live cart map' if read_only else 'Map. Tap to choose a destination, drag to set the heading.' }}"></canvas>
+      <div class="map-hint" id="mapHint">{{ 'Waiting for the live map' if read_only else 'Tap the map to choose a destination · drag before releasing to set the heading' }}</div>
+      <div class="legend">
+        <span><i class="sw sw-cart"></i>Cart</span>
+        {% if read_only %}
+        <span><i class="sw sw-box"></i>A · where exploration started · B · recorded point</span>
+        <label title="Obstacle cells the local costmap (6 x 6 m around the cart) remembers, lidar and camera together."><input type="checkbox" id="memToggle" checked><i class="sw sw-mem"></i>Remembered obstacles (near the cart)</label>
+        <label title="What the camera marked and the costmap still remembers (global costmap camera layer): things above the lidars, e.g. table tops. Cleared only when the camera sees through them."><input type="checkbox" id="camToggle" checked><i class="sw sw-cam"></i>Camera obstacles (remembered)<span id="camCount"></span></label>
+        <span>Solid line · observed trail</span>
+        <span>Dashed line · reported plan</span>
+        {% else %}
+        <span><i class="sw sw-spot"></i>Parking spot</span>
+        <span><i class="sw sw-moved"></i>Adjusted spot</span>
+        <span><i class="sw sw-turn"></i>Turn-in-place area</span>
+        <span><i class="sw sw-box"></i>Temporary obstacle</span>
+        {% endif %}
+      </div>
+    </section>
+
+    <aside class="panel">
+      {% if not read_only %}
+      <div class="card task" id="taskCard"></div>
+      {% endif %}
+      <div class="toast" id="toast" hidden></div>
+
+      {% if read_only %}
+      <div class="card explore" id="exploreCard">
+        <h2>Exploration</h2>
+        <p class="explore-status" id="exploreStatus"><span class="badge" id="exploreBadge">—</span> <span id="exploreText">Loading…</span></p>
+        <dl class="kv" id="exploreKv"></dl>
+        <div class="explore-ready" id="exploreReady" hidden></div>
+        <p class="explore-msg muted" id="exploreMsg" hidden></p>
+        <div class="row">
+          <button class="btn primary" id="exploreStart">Start exploration</button>
+          <button class="btn danger" id="exploreStop">Stop</button>
+          <button class="btn ghost" id="exploreReset">Reset…</button>
+        </div>
+        <div class="confirm" id="exploreConfirm" hidden>
+          <p>Reset stops the cart and erases the map built so far (and both costmaps). The next Start begins from an empty map.</p>
+          <div class="row">
+            <button class="btn danger" id="exploreResetYes">Yes, stop and reset</button>
+            <button class="btn ghost" id="exploreResetNo">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card explore" id="abCard">
+        <h2>A to B</h2>
+        <p class="explore-status"><span class="badge" id="abBadge">—</span> <span id="abText">Loading…</span></p>
+        <dl class="kv" id="abKv"></dl>
+        <p class="explore-msg muted" id="abMsg" hidden></p>
+        <div class="row">
+          <button class="btn" id="abRecordB" title="Save where the cart is right now (position and heading) as B.">Record B here</button>
+          <button class="btn primary" id="abGoB">Go to B</button>
+        </div>
+        <div class="row">
+          <button class="btn ghost" id="abGoA" title="Same as pressing either button on the cart.">Go to A</button>
+          <button class="btn danger" id="abCancel" title="Stops the trip. Use the physical E-stop in an emergency.">Cancel trip</button>
+        </div>
+        <p class="muted small">Either button on the cart sends it to A. Not while exploring.</p>
+      </div>
+      {% endif %}
+
+      <div class="card">
+        <h2>Cart</h2>
+        <dl class="kv">
+          <dt>Position</dt><dd id="kvPos">—</dd>
+          <dt>Heading</dt><dd id="kvYaw">—</dd>
+          <dt>Speed</dt><dd id="kvSpeed">—</dd>
+          {% if read_only %}<dt>Latest navigation goal</dt><dd id="navStatus">—</dd>{% endif %}
+        </dl>
+        {% if read_only %}<p class="muted" id="poseSource">Waiting for ROS data</p>
+        <div class="row">
+          <button class="btn" id="cartEnable" title="After the E-stop (released) or STOP: unlock the motors again so Go to A / B work. Nothing moves by itself.">Re-enable after E-stop / STOP</button>
+        </div>
+        <p class="explore-msg muted" id="cartEnableMsg" hidden></p>{% endif %}
+      </div>
+
+      {% if read_only %}
+      <div class="card">
+        <h2>Motion and stop reason</h2>
+        <p class="report-reason" id="stopReason" aria-live="polite">Waiting for motion telemetry</p>
+        <p class="muted" id="stopDetail"></p>
+      </div>
+      <div class="card">
+        <h2>Physical buttons</h2>
+        <div id="buttonHealth" aria-live="polite">Waiting for button telemetry</div>
+      </div>
+      <div class="card">
+        <h2>Alerts</h2>
+        <div id="activeAlerts" class="report-list">Waiting for alerts</div>
+        <details class="recent-events">
+          <summary>Recent controller events</summary>
+          <div id="recentEvents" class="report-list"></div>
+        </details>
+      </div>
+      <div class="card">
+        <h2>Battery</h2>
+        <p class="muted" id="batterySource">Waiting for battery telemetry</p>
+        <dl class="kv">
+          <dt>Charge</dt><dd id="batterySoc">—</dd>
+          <dt>Voltage</dt><dd id="batteryVoltage">—</dd>
+          <dt>Current</dt><dd id="batteryCurrent">—</dd>
+          <dt>Power</dt><dd id="batteryPower">—</dd>
+          <dt>Temperature</dt><dd id="batteryTemperature">—</dd>
+          <dt>Remaining</dt><dd id="batteryRemaining">—</dd>
+          <dt>Cell voltage</dt><dd id="batteryCells">—</dd>
+          <dt>Health</dt><dd id="batteryHealth">—</dd>
+        </dl>
+      </div>
+      <div class="card">
+        <h2>Sensors</h2>
+        <p class="muted" id="healthError" hidden></p>
+        <div id="sensorHealth">Waiting for sensor telemetry</div>
+      </div>
+      {% else %}
+      <div class="card">
+        <h2>Activity</h2>
+        <ol class="log" id="log"></ol>
+      </div>
+
+      <details class="card sim">
+        <summary>Simulation tools (mock backend only)</summary>
+        <p class="muted">Test the decision logic without the real cart.</p>
+        <div class="row">
+          <button class="btn" data-sim="box">Put a box in the parking spot</button>
+          <button class="btn ghost" data-sim="clear">Remove boxes</button>
+        </div>
+      </details>
+      {% endif %}
+    </aside>
+  </main>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

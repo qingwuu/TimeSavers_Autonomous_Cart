@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.venv/
+*.log
+# generated USD files from Isaac Sim / Isaac Lab conversion
+cart_description/usd/
+# USD that Isaac Sim writes next to the URDF on import
+cart_description/urdf/cart/
+# collision logs and clips from tools/isaac_scenario.py
+runs/
+# explore.py -> tools/isaac_autostop.py signal
+.stop_isaac
+run/
+ros/cpp/build/
+ros/cpp/install/
+ros/cpp/log/

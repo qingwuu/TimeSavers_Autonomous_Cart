@@ -1,0 +1,57 @@
+
+<!--
+  This Behavior Tree replans the global path periodically at 1 Hz and it also has
+  recovery actions specific to planning / control as well as general system issues.
+  This will be continuous if a kinematically valid planner is selected.
+-->
+<!-- Real cart: Nav2 Jazzy navigate_to_pose_w_replanning_and_recovery.xml without BackUp (blind to overhangs
+     behind), without Spin (see below) and without ClearEntireCostmap (it wiped the camera memory of table tops); a short Wait instead.
+     The controller's TF_ERROR (102) is retried too (Nav2's own list leaves it out, so ONE late map->odom transform
+     ended the whole trip: on the busy Jetson slam_toolbox's map->odom was 1.1-2.5 s old at times, 2026-12-07 A-to-B
+     trips stopped after ~12 s each with "Unable to transform robot pose into global plan's frame").
+     navigate_to_pose_real_no_backup.xml (the old name) is a link to this file, for a bt_navigator started before
+     the rename; bt_navigator reloads a tree only when the file name changes, so a goal can ask for this name while
+     the old one is loaded. -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+  <BehaviorTree ID="MainTree">
+    <RecoveryNode number_of_retries="6" name="NavigateRecovery">
+      <PipelineSequence name="NavigateWithReplanning">
+        <ControllerSelector selected_controller="{selected_controller}" default_controller="FollowPath" topic_name="controller_selector"/>
+        <PlannerSelector selected_planner="{selected_planner}" default_planner="GridBased" topic_name="planner_selector"/>
+        <RateController hz="1.0">
+          <RecoveryNode number_of_retries="1" name="ComputePathToPose">
+            <ComputePathToPose goal="{goal}" path="{path}" planner_id="{selected_planner}" error_code_id="{compute_path_error_code}"/>
+            <Sequence>
+              <WouldAPlannerRecoveryHelp error_code="{compute_path_error_code}"/>
+              <Wait wait_duration="0.5"/>
+            </Sequence>
+          </RecoveryNode>
+        </RateController>
+        <RecoveryNode number_of_retries="3" name="FollowPath">
+          <FollowPath path="{path}" controller_id="{selected_controller}" error_code_id="{follow_path_error_code}"/>
+          <Sequence>
+            <Fallback>
+              <WouldAControllerRecoveryHelp error_code="{follow_path_error_code}"/>
+              <AreErrorCodesPresent error_code="{follow_path_error_code}" error_codes_to_check="102"/>
+            </Fallback>
+            <Wait wait_duration="0.5"/>
+          </Sequence>
+        </RecoveryNode>
+      </PipelineSequence>
+      <Sequence>
+        <Fallback>
+          <WouldAControllerRecoveryHelp error_code="{follow_path_error_code}"/>
+          <AreErrorCodesPresent error_code="{follow_path_error_code}" error_codes_to_check="102"/>
+          <WouldAPlannerRecoveryHelp error_code="{compute_path_error_code}"/>
+        </Fallback>
+        <ReactiveFallback name="RecoveryFallback">
+          <GoalUpdated/>
+          <!-- no Spin: when the planner failed (goal unreachable from here) it turned the cart 90 deg on the spot,
+               again and again; four in a row turned it a full circle in place (run explore_20261207_0023).
+               Turning on the spot is explore.py's job (it checks the room first). -->
+          <Wait wait_duration="5.0"/>
+        </ReactiveFallback>
+      </Sequence>
+    </RecoveryNode>
+  </BehaviorTree>
+</root>

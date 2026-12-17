@@ -1,0 +1,385 @@
+<?xml version="1.0"?>
+<!-- Draft URDF for the autonomous cart, generated from Full Assembly Simplified.STEP (tools/cad_to_urdf/build_v2.py).
+     Frames follow ROS REP-103: X forward, Y left, Z up, metres, kg.
+     ASSUMPTION: "front" of the cart = SolidWorks +Z direction. Flip by swapping the
+     front/rear names and left/right wheel names if that is wrong.
+     Masses marked PLACEHOLDER must be replaced with real values. -->
+<robot name="cart">
+  <link name="base_link">
+    <inertial>
+      <origin xyz="0.00161 -0.00068 0.32996" rpy="0 0 0"/>
+      <mass value="48.4630"/>
+      <inertia ixx="8.652419" ixy="0.022936" ixz="0.015323" iyy="15.201831" iyz="-0.007447" izz="14.548925"/>
+    </inertial>
+    <visual>
+      <geometry><mesh filename="../meshes/chassis.stl"/></geometry>
+      <material name="aluminium"><color rgba="0.45 0.47 0.5 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0.0000 0.0000 0.1651" rpy="0 0 0"/>
+      <geometry><box size="1.5192 0.7604 0.0762"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="0.0000 0.0000 0.7493" rpy="0 0 0"/>
+      <geometry><box size="1.5192 0.7604 0.0762"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="0.7469 0.3675 0.4572" rpy="0 0 0"/>
+      <geometry><box size="0.0254 0.0254 0.6604"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="0.7469 -0.3675 0.4572" rpy="0 0 0"/>
+      <geometry><box size="0.0254 0.0254 0.6604"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="-0.7469 0.3675 0.4572" rpy="0 0 0"/>
+      <geometry><box size="0.0254 0.0254 0.6604"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="-0.7469 -0.3675 0.4572" rpy="0 0 0"/>
+      <geometry><box size="0.0254 0.0254 0.6604"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="0.5500 0.3040 0.1206" rpy="0 0 0"/>
+      <geometry><box size="0.1651 0.1524 0.0127"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="0.5500 -0.3040 0.1206" rpy="0 0 0"/>
+      <geometry><box size="0.1651 0.1524 0.0127"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="-0.5500 0.3040 0.1206" rpy="0 0 0"/>
+      <geometry><box size="0.1651 0.1524 0.0127"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="-0.5500 -0.3040 0.1206" rpy="0 0 0"/>
+      <geometry><box size="0.1651 0.1524 0.0127"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="0.7076 -0.3305 0.1046" rpy="0 0 0"/>
+      <geometry><box size="0.0760 0.0760 0.0410"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="-0.7076 -0.3305 0.1046" rpy="0 0 0"/>
+      <geometry><box size="0.0760 0.0760 0.0410"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="0.7076 0.3305 0.1046" rpy="0 0 0"/>
+      <geometry><box size="0.0760 0.0760 0.0410"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="-0.7076 0.3305 0.1046" rpy="0 0 0"/>
+      <geometry><box size="0.0760 0.0760 0.0410"/></geometry>
+    </collision>
+  </link>
+
+  <!-- ground-level reference frame directly under the drive axle (handy for nav stacks) -->
+  <link name="base_footprint">
+    <inertial>
+      <origin xyz="0.00000 0.00000 0.00000" rpy="0 0 0"/>
+      <mass value="0.0100"/>
+      <inertia ixx="0.000010" ixy="0.000000" ixz="0.000000" iyy="0.000010" iyz="0.000000" izz="0.000010"/>
+    </inertial>
+  </link>
+  <joint name="base_footprint_joint" type="fixed">
+    <parent link="base_link"/><child link="base_footprint"/>
+    <origin xyz="0 0 -0.0762" rpy="0 0 0"/>
+  </joint>
+
+  <!-- drive wheel = AmpFlow E30-400-24 motor + 27:1 chain reducer + 6 in x 1.5 in solid rubber wheel.
+       Only the wheel turns here (1.1 kg); motor and reducer (~4 kg each) are in base_link. -->
+  <link name="wheel_left">
+    <inertial>
+      <origin xyz="0.00000 0.00000 0.00000" rpy="0 0 0"/>
+      <mass value="1.1000"/>
+      <inertia ixx="0.001730" ixy="0.000000" ixz="0.000000" iyy="0.003194" iyz="0.000000" izz="0.001730"/>
+    </inertial>
+    <visual>
+      <geometry><mesh filename="../meshes/wheel_left.stl"/></geometry>
+      <material name="rubber"><color rgba="0.08 0.08 0.08 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="1.57080 0 0"/>
+      <geometry><cylinder radius="0.0762" length="0.0381"/></geometry>
+    </collision>
+  </link>
+  <joint name="wheel_left_joint" type="continuous">
+    <parent link="base_link"/><child link="wheel_left"/>
+    <origin xyz="0 0.33863 0" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <!-- effort: the motor's torque at the driver's current limit x27 x0.85 (chain). Driver: rated 10 A:
+         Kt 0.0398 N.m/A x (10 - 3.2 A no-load) = 0.27 N.m -> 6.2 N.m at the wheel (82 N push).
+         velocity: no-load 5700 rpm / 27 = 211 rpm = 22.1 rad/s (1.68 m/s at the tire). -->
+    <limit effort="6.2" velocity="22.1"/>
+    <dynamics damping="0.0" friction="0.0"/>
+  </joint>
+  <!-- drive wheel = AmpFlow E30-400-24 motor + 27:1 chain reducer + 6 in x 1.5 in solid rubber wheel.
+       Only the wheel turns here (1.1 kg); motor and reducer (~4 kg each) are in base_link. -->
+  <link name="wheel_right">
+    <inertial>
+      <origin xyz="0.00000 0.00000 0.00000" rpy="0 0 0"/>
+      <mass value="1.1000"/>
+      <inertia ixx="0.001730" ixy="0.000000" ixz="0.000000" iyy="0.003194" iyz="0.000000" izz="0.001730"/>
+    </inertial>
+    <visual>
+      <geometry><mesh filename="../meshes/wheel_right.stl"/></geometry>
+      <material name="rubber"><color rgba="0.08 0.08 0.08 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="1.57080 0 0"/>
+      <geometry><cylinder radius="0.0762" length="0.0381"/></geometry>
+    </collision>
+  </link>
+  <joint name="wheel_right_joint" type="continuous">
+    <parent link="base_link"/><child link="wheel_right"/>
+    <origin xyz="0 -0.33863 0" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <!-- effort: the motor's torque at the driver's current limit x27 x0.85 (chain). Driver: rated 10 A:
+         Kt 0.0398 N.m/A x (10 - 3.2 A no-load) = 0.27 N.m -> 6.2 N.m at the wheel (82 N push).
+         velocity: no-load 5700 rpm / 27 = 211 rpm = 22.1 rad/s (1.68 m/s at the tire). -->
+    <limit effort="6.2" velocity="22.1"/>
+    <dynamics damping="0.0" friction="0.0"/>
+  </joint>
+  <!-- front_right caster: passive swivel (Z) + passive wheel (Y) -->
+  <link name="caster_front_right_fork">
+    <inertial>
+      <origin xyz="0.01678 0.00029 -0.04020" rpy="0 0 0"/>
+      <mass value="0.7878"/>
+      <inertia ixx="0.001845" ixy="0.000006" ixz="0.000431" iyy="0.001492" iyz="0.000007" izz="0.001264"/>
+    </inertial>
+    <visual>
+      <geometry><mesh filename="../meshes/caster_fork.stl"/></geometry>
+      <material name="steel"><color rgba="0.7 0.7 0.72 1"/></material>
+    </visual>
+  </link>
+  <joint name="caster_front_right_swivel" type="continuous">
+    <parent link="base_link"/><child link="caster_front_right_fork"/>
+    <origin xyz="0.57547 -0.30401 0.10135" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <dynamics damping="0.01" friction="0.0"/>
+  </joint>
+  <link name="caster_front_right_wheel">
+    <inertial>
+      <origin xyz="0.00000 0.00000 0.00000" rpy="0 0 0"/>
+      <mass value="0.7155"/>
+      <inertia ixx="0.001183" ixy="-0.000017" ixz="0.000000" iyy="0.002139" iyz="-0.000000" izz="0.001183"/>
+    </inertial>
+    <visual>
+      <geometry><mesh filename="../meshes/caster_wheel.stl"/></geometry>
+      <material name="rubber"><color rgba="0.08 0.08 0.08 1"/></material>
+    </visual>
+    <collision>
+      <geometry><sphere radius="0.0762"/></geometry>
+    </collision>
+  </link>
+  <joint name="caster_front_right_wheel_joint" type="continuous">
+    <parent link="caster_front_right_fork"/><child link="caster_front_right_wheel"/>
+    <origin xyz="0.04444 0.00077 -0.10135" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <dynamics damping="0.001" friction="0.0"/>
+  </joint>
+  <!-- front_left caster: passive swivel (Z) + passive wheel (Y) -->
+  <link name="caster_front_left_fork">
+    <inertial>
+      <origin xyz="0.01678 0.00029 -0.04020" rpy="0 0 0"/>
+      <mass value="0.7878"/>
+      <inertia ixx="0.001845" ixy="0.000006" ixz="0.000431" iyy="0.001492" iyz="0.000007" izz="0.001264"/>
+    </inertial>
+    <visual>
+      <geometry><mesh filename="../meshes/caster_fork.stl"/></geometry>
+      <material name="steel"><color rgba="0.7 0.7 0.72 1"/></material>
+    </visual>
+  </link>
+  <joint name="caster_front_left_swivel" type="continuous">
+    <parent link="base_link"/><child link="caster_front_left_fork"/>
+    <origin xyz="0.57547 0.30401 0.10135" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <dynamics damping="0.01" friction="0.0"/>
+  </joint>
+  <link name="caster_front_left_wheel">
+    <inertial>
+      <origin xyz="0.00000 0.00000 0.00000" rpy="0 0 0"/>
+      <mass value="0.7155"/>
+      <inertia ixx="0.001183" ixy="-0.000017" ixz="0.000000" iyy="0.002139" iyz="-0.000000" izz="0.001183"/>
+    </inertial>
+    <visual>
+      <geometry><mesh filename="../meshes/caster_wheel.stl"/></geometry>
+      <material name="rubber"><color rgba="0.08 0.08 0.08 1"/></material>
+    </visual>
+    <collision>
+      <geometry><sphere radius="0.0762"/></geometry>
+    </collision>
+  </link>
+  <joint name="caster_front_left_wheel_joint" type="continuous">
+    <parent link="caster_front_left_fork"/><child link="caster_front_left_wheel"/>
+    <origin xyz="0.04444 0.00077 -0.10135" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <dynamics damping="0.001" friction="0.0"/>
+  </joint>
+  <!-- rear_left caster: passive swivel (Z) + passive wheel (Y) -->
+  <link name="caster_rear_left_fork">
+    <inertial>
+      <origin xyz="0.01678 0.00029 -0.04020" rpy="0 0 0"/>
+      <mass value="0.7878"/>
+      <inertia ixx="0.001845" ixy="0.000006" ixz="0.000431" iyy="0.001492" iyz="0.000007" izz="0.001264"/>
+    </inertial>
+    <visual>
+      <geometry><mesh filename="../meshes/caster_fork.stl"/></geometry>
+      <material name="steel"><color rgba="0.7 0.7 0.72 1"/></material>
+    </visual>
+  </link>
+  <joint name="caster_rear_left_swivel" type="continuous">
+    <parent link="base_link"/><child link="caster_rear_left_fork"/>
+    <origin xyz="-0.57547 0.30401 0.10135" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <dynamics damping="0.01" friction="0.0"/>
+  </joint>
+  <link name="caster_rear_left_wheel">
+    <inertial>
+      <origin xyz="0.00000 0.00000 0.00000" rpy="0 0 0"/>
+      <mass value="0.7155"/>
+      <inertia ixx="0.001183" ixy="-0.000017" ixz="0.000000" iyy="0.002139" iyz="-0.000000" izz="0.001183"/>
+    </inertial>
+    <visual>
+      <geometry><mesh filename="../meshes/caster_wheel.stl"/></geometry>
+      <material name="rubber"><color rgba="0.08 0.08 0.08 1"/></material>
+    </visual>
+    <collision>
+      <geometry><sphere radius="0.0762"/></geometry>
+    </collision>
+  </link>
+  <joint name="caster_rear_left_wheel_joint" type="continuous">
+    <parent link="caster_rear_left_fork"/><child link="caster_rear_left_wheel"/>
+    <origin xyz="0.04444 0.00077 -0.10135" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <dynamics damping="0.001" friction="0.0"/>
+  </joint>
+  <!-- rear_right caster: passive swivel (Z) + passive wheel (Y) -->
+  <link name="caster_rear_right_fork">
+    <inertial>
+      <origin xyz="0.01678 0.00029 -0.04020" rpy="0 0 0"/>
+      <mass value="0.7878"/>
+      <inertia ixx="0.001845" ixy="0.000006" ixz="0.000431" iyy="0.001492" iyz="0.000007" izz="0.001264"/>
+    </inertial>
+    <visual>
+      <geometry><mesh filename="../meshes/caster_fork.stl"/></geometry>
+      <material name="steel"><color rgba="0.7 0.7 0.72 1"/></material>
+    </visual>
+  </link>
+  <joint name="caster_rear_right_swivel" type="continuous">
+    <parent link="base_link"/><child link="caster_rear_right_fork"/>
+    <origin xyz="-0.57547 -0.30401 0.10135" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <dynamics damping="0.01" friction="0.0"/>
+  </joint>
+  <link name="caster_rear_right_wheel">
+    <inertial>
+      <origin xyz="0.00000 0.00000 0.00000" rpy="0 0 0"/>
+      <mass value="0.7155"/>
+      <inertia ixx="0.001183" ixy="-0.000017" ixz="0.000000" iyy="0.002139" iyz="-0.000000" izz="0.001183"/>
+    </inertial>
+    <visual>
+      <geometry><mesh filename="../meshes/caster_wheel.stl"/></geometry>
+      <material name="rubber"><color rgba="0.08 0.08 0.08 1"/></material>
+    </visual>
+    <collision>
+      <geometry><sphere radius="0.0762"/></geometry>
+    </collision>
+  </link>
+  <joint name="caster_rear_right_wheel_joint" type="continuous">
+    <parent link="caster_rear_right_fork"/><child link="caster_rear_right_wheel"/>
+    <origin xyz="0.04444 0.00077 -0.10135" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <dynamics damping="0.001" friction="0.0"/>
+  </joint>
+  <!-- corner lidar: Slamtec RPLIDAR A2M12, 2D 360 deg, 0.2-12 m, 5-15 Hz, 190 g (mass is in base_link).
+       Mounted upside down under the frame, so the frame is rolled 180 deg (its Z points down).
+       Frame at the centre of the lidar body, scan plane horizontal. Exact optical-centre height TBC. -->
+  <link name="lidar_front_right">
+    <inertial>
+      <origin xyz="0.00000 0.00000 0.00000" rpy="0 0 0"/>
+      <mass value="0.0100"/>
+      <inertia ixx="0.000010" ixy="0.000000" ixz="0.000000" iyy="0.000010" iyz="0.000000" izz="0.000010"/>
+    </inertial>
+  </link>
+  <joint name="lidar_front_right_joint" type="fixed">
+    <parent link="base_link"/><child link="lidar_front_right"/>
+    <origin xyz="0.70757 -0.33051 0.10460" rpy="3.14159 0 0"/>
+  </joint>
+  <!-- corner lidar: Slamtec RPLIDAR A2M12, 2D 360 deg, 0.2-12 m, 5-15 Hz, 190 g (mass is in base_link).
+       Mounted upside down under the frame, so the frame is rolled 180 deg (its Z points down).
+       Frame at the centre of the lidar body, scan plane horizontal. Exact optical-centre height TBC. -->
+  <link name="lidar_rear_right">
+    <inertial>
+      <origin xyz="0.00000 0.00000 0.00000" rpy="0 0 0"/>
+      <mass value="0.0100"/>
+      <inertia ixx="0.000010" ixy="0.000000" ixz="0.000000" iyy="0.000010" iyz="0.000000" izz="0.000010"/>
+    </inertial>
+  </link>
+  <joint name="lidar_rear_right_joint" type="fixed">
+    <parent link="base_link"/><child link="lidar_rear_right"/>
+    <origin xyz="-0.70757 -0.33051 0.10460" rpy="3.14159 0 0"/>
+  </joint>
+  <!-- corner lidar: Slamtec RPLIDAR A2M12, 2D 360 deg, 0.2-12 m, 5-15 Hz, 190 g (mass is in base_link).
+       Mounted upside down under the frame, so the frame is rolled 180 deg (its Z points down).
+       Frame at the centre of the lidar body, scan plane horizontal. Exact optical-centre height TBC. -->
+  <link name="lidar_front_left">
+    <inertial>
+      <origin xyz="0.00000 0.00000 0.00000" rpy="0 0 0"/>
+      <mass value="0.0100"/>
+      <inertia ixx="0.000010" ixy="0.000000" ixz="0.000000" iyy="0.000010" iyz="0.000000" izz="0.000010"/>
+    </inertial>
+  </link>
+  <joint name="lidar_front_left_joint" type="fixed">
+    <parent link="base_link"/><child link="lidar_front_left"/>
+    <origin xyz="0.70757 0.33051 0.10460" rpy="3.14159 0 0"/>
+  </joint>
+  <!-- corner lidar: Slamtec RPLIDAR A2M12, 2D 360 deg, 0.2-12 m, 5-15 Hz, 190 g (mass is in base_link).
+       Mounted upside down under the frame, so the frame is rolled 180 deg (its Z points down).
+       Frame at the centre of the lidar body, scan plane horizontal. Exact optical-centre height TBC. -->
+  <link name="lidar_rear_left">
+    <inertial>
+      <origin xyz="0.00000 0.00000 0.00000" rpy="0 0 0"/>
+      <mass value="0.0100"/>
+      <inertia ixx="0.000010" ixy="0.000000" ixz="0.000000" iyy="0.000010" iyz="0.000000" izz="0.000010"/>
+    </inertial>
+  </link>
+  <joint name="lidar_rear_left_joint" type="fixed">
+    <parent link="base_link"/><child link="lidar_rear_left"/>
+    <origin xyz="-0.70757 0.33051 0.10460" rpy="3.14159 0 0"/>
+  </joint>
+  <!-- IMU: PLACEHOLDER position, centre of the bottom tray. Move to the real mounting point. -->
+  <link name="imu_link">
+    <inertial>
+      <origin xyz="0.00000 0.00000 0.00000" rpy="0 0 0"/>
+      <mass value="0.0100"/>
+      <inertia ixx="0.000010" ixy="0.000000" ixz="0.000000" iyy="0.000010" iyz="0.000000" izz="0.000010"/>
+    </inertial>
+  </link>
+  <joint name="imu_joint" type="fixed">
+    <parent link="base_link"/><child link="imu_link"/>
+    <origin xyz="0 0 0.1571" rpy="0 0 0"/>
+  </joint>
+
+  <!-- D455: on the front face of the front top tube, centred left/right (bracket not modelled).
+       The camera end defines "front". Pitched 15 deg down (tilt is a starting value, to be tuned).
+       camera_link follows ROS convention (X out of the lens). -->
+  <link name="camera_link">
+    <inertial>
+      <origin xyz="0.00000 0.00000 0.00000" rpy="0 0 0"/>
+      <mass value="0.3890"/>
+      <inertia ixx="0.000052" ixy="0.000000" ixz="0.000000" iyy="0.000027" iyz="0.000000" izz="0.000060"/>
+    </inertial>
+    <visual>
+      <geometry><box size="0.029 0.124 0.026"/></geometry>
+      <material name="cam"><color rgba="0.15 0.15 0.15 1"/></material>
+    </visual>
+    <collision>
+      <geometry><box size="0.029 0.124 0.026"/></geometry>
+    </collision>
+  </link>
+  <joint name="camera_joint" type="fixed">
+    <parent link="base_link"/><child link="camera_link"/>
+    <origin xyz="0.7741 0.0000 0.7620" rpy="0 0.2618 0"/>
+  </joint>
+</robot>
